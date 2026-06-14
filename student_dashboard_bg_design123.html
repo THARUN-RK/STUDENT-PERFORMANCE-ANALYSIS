@@ -1,0 +1,167 @@
+
+<h2 class="sr-only">Student Academic Performance Dashboard with deep-space animated background featuring floating particles, grid lines, and glowing accent orbs.</h2>
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+.root{position:relative;min-height:900px;background:#0b0f1e;overflow:hidden;font-family:var(--font-sans)}
+canvas#bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:relative;z-index:2;padding:2rem 1.5rem 3rem}
+
+.hdr{text-align:center;margin-bottom:2rem}
+.hdr-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a78bfa;margin-bottom:.5rem}
+.hdr-h1{font-size:24px;font-weight:500;color:#e2e8f0;line-height:1.25}
+.hdr-sub{font-size:13px;color:#64748b;margin-top:.35rem}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.metric{background:rgba(30,41,59,.75);border:0.5px solid rgba(99,102,241,.25);border-radius:12px;padding:1rem;text-align:center;backdrop-filter:blur(4px)}
+.metric .mlbl{font-size:11px;color:#64748b;margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em}
+.metric .mval{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.metric .msub{font-size:11px;margin-top:3px}
+.avg .mval{color:#a78bfa}.hi .mval{color:#34d399}.lo .mval{color:#f87171}
+.hi .msub{color:#34d399}.lo .msub{color:#f87171}
+
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;margin-bottom:1.5rem;align-items:start}
+.panel{background:rgba(20,30,50,.8);border:0.5px solid rgba(99,102,241,.2);border-radius:12px;padding:1rem 1.25rem;backdrop-filter:blur(6px)}
+.ptitle{font-size:11px;font-weight:500;color:#818cf8;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.9rem;display:flex;align-items:center;gap:6px}
+
+.srow{display:grid;grid-template-columns:1fr 72px;gap:8px;align-items:end;margin-bottom:9px}
+.srow:last-child{margin-bottom:0}
+.field label{display:block;font-size:10px;color:#475569;margin-bottom:3px;letter-spacing:.04em}
+.field input{width:100%;padding:6px 10px;font-size:13px;border-radius:8px;border:0.5px solid rgba(99,102,241,.3);background:rgba(15,23,42,.8);color:#e2e8f0;font-family:var(--font-sans)}
+.field input:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 2px rgba(99,102,241,.2)}
+.field input::placeholder{color:#334155}
+
+.btn{display:block;width:100%;margin-top:.9rem;padding:8px;font-size:13px;font-weight:500;border-radius:8px;background:rgba(99,102,241,.15);border:0.5px solid rgba(99,102,241,.45);color:#a5b4fc;cursor:pointer;font-family:var(--font-sans);letter-spacing:.02em}
+.btn:hover{background:rgba(99,102,241,.28)}
+
+.rtable{width:100%;border-collapse:collapse;font-size:13px}
+.rtable th{font-size:10px;color:#475569;text-align:left;padding:4px 8px;border-bottom:0.5px solid rgba(99,102,241,.15);font-weight:400;text-transform:uppercase;letter-spacing:.06em}
+.rtable td{padding:7px 8px;border-bottom:0.5px solid rgba(30,41,59,.6);color:#cbd5e1;vertical-align:middle}
+.rtable tr:last-child td{border-bottom:none}
+.rtable tr:hover td{background:rgba(99,102,241,.06)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:500;letter-spacing:.04em}
+.b-top{background:rgba(52,211,153,.12);color:#34d399}
+.b-low{background:rgba(248,113,113,.12);color:#f87171}
+.b-avg{background:rgba(99,102,241,.14);color:#a78bfa}
+
+.chart-wrap{background:rgba(20,30,50,.8);border:0.5px solid rgba(99,102,241,.2);border-radius:12px;padding:1rem 1.25rem;backdrop-filter:blur(6px)}
+.empty-hint{font-size:12px;color:#334155;text-align:center;padding:1.5rem 0}
+</style>
+
+<div class="root">
+  <canvas id="bg"></canvas>
+  <div class="overlay">
+    <div class="hdr">
+      <div class="hdr-label">Academic Analytics</div>
+      <div class="hdr-h1">Student Performance Analysis</div>
+      <div class="hdr-sub">Enter marks for 5 students and instantly visualize results</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric avg"><div class="mlbl">Class average</div><div class="mval" id="m-avg">—</div></div>
+      <div class="metric hi"><div class="mlbl">Highest score</div><div class="mval" id="m-hi">—</div><div class="msub" id="m-hi-n"></div></div>
+      <div class="metric lo"><div class="mlbl">Lowest score</div><div class="mval" id="m-lo">—</div><div class="msub" id="m-lo-n"></div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="ptitle"><i class="ti ti-edit" aria-hidden="true" style="font-size:13px"></i>Enter student data</div>
+        <div id="inputs"></div>
+        <button class="btn" onclick="analyse()"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px;vertical-align:-1px;margin-right:4px"></i>Analyse →</button>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><i class="ti ti-list" aria-hidden="true" style="font-size:13px"></i>Individual results</div>
+        <div id="results"><p class="empty-hint">Results will appear here after analysis.</p></div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="ptitle"><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:13px"></i>Performance chart</div>
+      <div style="position:relative;width:100%;height:220px">
+        <canvas id="pc" role="img" aria-label="Bar chart showing student marks">Enter data and analyse to see chart.</canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const C=document.getElementById('bg');
+const ctx2=C.getContext('2d');
+let W,H,pts=[];
+function resize(){
+  const root=C.parentElement;
+  W=C.width=root.offsetWidth;
+  H=C.height=root.offsetHeight||900;
+}
+function initPts(){
+  pts=[];
+  const n=Math.floor((W*H)/12000);
+  for(let i=0;i<n;i++) pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.8+.4,a:Math.random()});
+}
+function drawBg(){
+  ctx2.clearRect(0,0,W,H);
+  ctx2.fillStyle='#0b0f1e'; ctx2.fillRect(0,0,W,H);
+  const gs=24;
+  ctx2.strokeStyle='rgba(99,102,241,.06)'; ctx2.lineWidth=.5;
+  for(let x=0;x<W;x+=gs){ctx2.beginPath();ctx2.moveTo(x,0);ctx2.lineTo(x,H);ctx2.stroke();}
+  for(let y=0;y<H;y+=gs){ctx2.beginPath();ctx2.moveTo(0,y);ctx2.lineTo(W,y);ctx2.stroke();}
+  const orbs=[{x:W*.15,y:H*.2,r:120,c:'rgba(99,102,241,.07)'},{x:W*.82,y:H*.15,r:100,c:'rgba(167,139,250,.06)'},{x:W*.5,y:H*.85,r:140,c:'rgba(52,211,153,.05)'}];
+  orbs.forEach(o=>{const g=ctx2.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);g.addColorStop(0,o.c);g.addColorStop(1,'transparent');ctx2.fillStyle=g;ctx2.beginPath();ctx2.arc(o.x,o.y,o.r,0,Math.PI*2);ctx2.fill();});
+  pts.forEach(p=>{
+    ctx2.beginPath();ctx2.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx2.fillStyle=`rgba(167,139,250,${p.a*.7})`;ctx2.fill();
+    pts.forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<80&&d>0){ctx2.beginPath();ctx2.moveTo(p.x,p.y);ctx2.lineTo(q.x,q.y);ctx2.strokeStyle=`rgba(99,102,241,${.18*(1-d/80)})`;ctx2.lineWidth=.4;ctx2.stroke();}});
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+  });
+  requestAnimationFrame(drawBg);
+}
+resize();initPts();drawBg();
+window.addEventListener('resize',()=>{resize();initPts();});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const defs=[{n:'Ananya',m:88},{n:'Rahul',m:74},{n:'Priya',m:92},{n:'Arjun',m:65},{n:'Sneha',m:80}];
+const wrap2=document.getElementById('inputs');
+for(let i=0;i<5;i++){
+  const d=document.createElement('div');d.className='srow';
+  d.innerHTML=`<div class="field"><label>Student ${i+1} name</label><input type="text" id="n${i}" placeholder="${defs[i].n}" value="${defs[i].n}"/></div><div class="field"><label>Marks /100</label><input type="number" id="m${i}" min="0" max="100" value="${defs[i].m}"/></div>`;
+  wrap2.appendChild(d);
+}
+let chart=null;
+const COLS=['#6366f1','#8b5cf6','#a78bfa','#34d399','#f87171'];
+function badge(m,hi,lo){
+  if(m===hi) return '<span class="badge b-top">Top scorer</span>';
+  if(m===lo) return '<span class="badge b-low">Needs improvement</span>';
+  return '<span class="badge b-avg">Average</span>';
+}
+function analyse(){
+  const st=[];
+  for(let i=0;i<5;i++){
+    const name=(document.getElementById('n'+i).value.trim())||`Student ${i+1}`;
+    const v=document.getElementById('m'+i).value;
+    if(v==='')continue;
+    const mk=parseFloat(v);
+    if(isNaN(mk)||mk<0||mk>100)return;
+    st.push({name,mark:mk});
+  }
+  if(st.length<2) return;
+  const marks=st.map(s=>s.mark);
+  const avg=Math.round((marks.reduce((a,b)=>a+b,0)/marks.length)*100)/100;
+  const hi=Math.max(...marks),lo=Math.min(...marks);
+  const hiN=st.find(s=>s.mark===hi).name,loN=st.find(s=>s.mark===lo).name;
+  document.getElementById('m-avg').textContent=avg.toFixed(1);
+  document.getElementById('m-hi').textContent=hi;document.getElementById('m-hi-n').textContent=hiN;
+  document.getElementById('m-lo').textContent=lo;document.getElementById('m-lo-n').textContent=loN;
+  let rows='<table class="rtable"><thead><tr><th>#</th><th>Student</th><th>Marks</th><th>Status</th></tr></thead><tbody>';
+  st.forEach((s,i)=>rows+=`<tr><td style="color:#475569">${i+1}</td><td>${s.name}</td><td style="font-variant-numeric:tabular-nums;color:#e2e8f0">${s.mark}</td><td>${badge(s.mark,hi,lo)}</td></tr>`);
+  document.getElementById('results').innerHTML=rows+'</tbody></table>';
+  const cv=document.getElementById('pc');
+  cv.setAttribute('aria-label',`Bar chart: ${st.map(s=>s.name+' '+s.mark).join(', ')}`);
+  if(chart)chart.destroy();
+  chart=new Chart(cv,{type:'bar',data:{labels:st.map(s=>s.name),datasets:[{label:'Marks',data:marks,backgroundColor:st.map((_,i)=>COLS[i%COLS.length]),borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y}/100`},backgroundColor:'rgba(15,23,42,.9)',titleColor:'#a78bfa',bodyColor:'#e2e8f0',borderColor:'rgba(99,102,241,.3)',borderWidth:.5}},scales:{y:{min:0,max:100,grid:{color:'rgba(99,102,241,.1)'},ticks:{color:'#475569',font:{size:11}}},x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:12},autoSkip:false}}}}});
+}
+analyse();
+</script>
